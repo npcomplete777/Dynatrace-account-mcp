@@ -1,0 +1,17 @@
+# Tool gating for dynatrace-account-mcp (same semantics as the other servers):
+# exact name > longest matching "prefix_*" pattern > default.
+# Allowlist style (recommended for AI clients — IAM writes are powerful):
+#
+# default: disabled
+# tools:
+#   dt_ac_users_list:
+#   dt_ac_groups_list:
+#   dt_ac_environments_list:
+#   dt_ac_subscriptions_list:
+#   dt_ac_subscription_*:
+#   dt_ac_effective_permissions_get:
+#   dt_ac_policies_list:
+#   dt_ac_audit_logs_list:
+#
+# Everything enabled (default when this file is absent):
+default: enabled

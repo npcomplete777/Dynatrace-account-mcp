@@ -1,0 +1,33 @@
+# Binaries
+bin/
+dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go build artifacts
+*.test
+*.out
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment files (may contain secrets)
+.env
+.env.*
+!.env.example
+
+# Large reference files (not needed in repo)
+dt-openapi-classic-v2.json
+/server
+/dynatrace-*-mcp
+*.pgo.tmp
+*.trace

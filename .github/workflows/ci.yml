@@ -1,0 +1,167 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+env:
+  BINARY: dynatrace-account-mcp
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history so `git describe --tags` in the Makefile resolves the
+          # release tag instead of a bare commit hash.
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Verify dependencies
+        run: |
+          go mod tidy
+          # go mod tidy rewrites go.mod/go.sum in the runner; fail if that
+          # changed anything, otherwise drifted files would pass silently.
+          git diff --exit-code go.mod go.sum
+          go mod verify
+
+      - name: Gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "gofmt -w required for:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Vulnerability scan
+        # Blocking for module dependencies, advisory for the standard library.
+        #
+        # A finding rooted in a dependency is actionable here: bump the module
+        # and it clears (that is how GO-2026-5024 / golang.org/x/sys was fixed).
+        # A stdlib finding is not: the vulnerability database moves ahead of the
+        # Go toolchain setup-go installs, so advisories patched after the
+        # runner's Go release are reported against this build and no change in
+        # this repo can clear them - on go1.25.5 that is 33 distinct advisories,
+        # 38 of them reachable through net/http and crypto/tls, which as a hard
+        # gate would mean permanently red CI. Those stay visible in the log.
+        run: |
+          go run golang.org/x/vuln/cmd/govulncheck@latest -format json ./... > govulncheck.json
+
+          echo "== dependency findings (blocking) =="
+          jq -s -r '[.[]|select(.finding)|.finding|select((.trace[0].module // "stdlib") != "stdlib")]
+                    | .[] | "\(.osv)  \(.trace[0].module)@\(.trace[0].version)  fixed in \(.fixed_version // "n/a")"' \
+             govulncheck.json | sort -u | tee deps.txt
+
+          echo "== standard-library findings (advisory) =="
+          jq -s -r '[.[]|select(.finding)|.finding|select((.trace[0].module // "stdlib") == "stdlib")|.osv]
+                    | unique | join(" ")' govulncheck.json
+
+          count=$(jq -s '[.[]|select(.finding)|.finding|select((.trace[0].module // "stdlib") != "stdlib")] | length' govulncheck.json)
+          if [ "$count" -gt 0 ]; then
+            echo "FAIL: $count dependency vulnerability finding(s); bump the module(s) listed above."
+            exit 1
+          fi
+          echo "No dependency vulnerabilities."
+
+      - name: Build
+        # Build through the Makefile so the version ldflags are applied, and
+        # keep the binary out of the checkout (compiled artefacts belong in
+        # ~/mcp/bin locally, nowhere in the source tree).
+        run: make build OUTPUT_DIR="${RUNNER_TEMP}/bin"
+
+# Release job disabled: cross-compiled binaries require code signing
+# (macOS notarization, Windows Authenticode) which is overkill at this time.
+#  release:
+#    needs: build
+#    if: startsWith(github.ref, 'refs/tags/v')
+#    runs-on: ubuntu-latest
+#    steps:
+#      - name: Checkout
+#        uses: actions/checkout@v4
+#
+#      - name: Set up Go
+#        uses: actions/setup-go@v5
+#        with:
+#          go-version: stable
+#
+#      - name: Derive version metadata
+#        id: meta
+#        run: |
+#          VERSION=${GITHUB_REF_NAME#v}
+#          COMMIT=$(git rev-parse --short HEAD)
+#          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+#          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+#          echo "commit=$COMMIT"   >> "$GITHUB_OUTPUT"
+#          echo "date=$DATE"       >> "$GITHUB_OUTPUT"
+#
+#      - name: Cross-compile binaries
+#        env:
+#          VERSION: ${{ steps.meta.outputs.version }}
+#          COMMIT:  ${{ steps.meta.outputs.commit }}
+#          DATE:    ${{ steps.meta.outputs.date }}
+#        run: |
+#          MODULE=dynatrace-account-mcp/internal/version
+#          LDFLAGS="-s -w -X '${MODULE}.Version=${VERSION}' -X '${MODULE}.GitCommit=${COMMIT}' -X '${MODULE}.BuildDate=${DATE}'"
+#
+#          platforms=(
+#            "linux/amd64"
+#            "linux/arm64"
+#            "darwin/amd64"
+#            "darwin/arm64"
+#            "windows/amd64"
+#          )
+#
+#          mkdir -p dist
+#          for platform in "${platforms[@]}"; do
+#            GOOS=${platform%/*}
+#            GOARCH=${platform#*/}
+#            output="${BINARY}_${VERSION}_${GOOS}_${GOARCH}"
+#            bin="${BINARY}"
+#            [[ "$GOOS" == "windows" ]] && bin="${BINARY}.exe"
+#
+#            echo "Building $output..."
+#            CGO_ENABLED=0 GOOS=$GOOS GOARCH=$GOARCH \
+#              go build -ldflags "$LDFLAGS" -o "dist/${bin}" ./cmd/server
+#
+#            # Package: tar.gz for unix, zip for windows
+#            cd dist
+#            if [[ "$GOOS" == "windows" ]]; then
+#              zip "${output}.zip" "${bin}"
+#            else
+#              tar czf "${output}.tar.gz" "${bin}"
+#            fi
+#            rm "${bin}"
+#            cd ..
+#          done
+#
+#      - name: Generate checksums
+#        run: |
+#          cd dist
+#          sha256sum * > checksums.txt
+#
+#      - name: Create GitHub Release
+#        uses: softprops/action-gh-release@v2
+#        with:
+#          generate_release_notes: true
+#          files: dist/*
+#        env:
+#          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

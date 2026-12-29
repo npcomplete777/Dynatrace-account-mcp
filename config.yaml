@@ -1,0 +1,4 @@
+# Tool configuration for dynatrace-account-mcp.
+#
+# Default mode enables all registered tools. See profiles/*.yaml for curated allowlists.
+tools: {}

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "dynatrace-account": {
+      "command": "/path/to/bin/dynatrace-account-mcp",
+      "env": {
+        "_NOTE": "Example config. Every YOUR_* value is an unfilled placeholder: replace it before use. DT_ACCOUNT_UUID must be a real account UUID (8-4-4-4-12 hexadecimal, urn:dtaccount: prefix optional) - the server validates it at startup and refuses to start while it is still a placeholder, naming the variable in its error.",
+        "DT_ACCOUNT_UUID": "YOUR_ACCOUNT_UUID",
+        "DT_OAUTH_CLIENT_ID": "dt0s02.YOUR_CLIENT_ID",
+        "DT_OAUTH_CLIENT_SECRET": "dt0s02.YOUR_CLIENT_ID.YOUR_SECRET",
+        "TOOL_PREFIX": "",
+        "DT_READ_ONLY": ""
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# DPS subscription, forecast, rate-card, and cost allocation profile for dynatrace-account-mcp.
+default: disabled
+tools:
+  dt_ac_whoami:
+  dt_ac_environments_list:
+  dt_ac_subscriptions_*:
+  dt_ac_subscription_*:
+  dt_ac_rate_cards_list:
+  dt_ac_cost_allocation_breakdown:
+  dt_ac_costcenters_list:
+  dt_ac_products_list:

@@ -1,0 +1,36 @@
+# Read-only IAM, subscription cost, and account audit profile for dynatrace-account-mcp.
+default: disabled
+tools:
+  dt_ac_whoami:
+  dt_ac_users_list:
+  dt_ac_user_get:
+  dt_ac_groups_list:
+  dt_ac_group_users_list:
+  dt_ac_group_permissions_list:
+  dt_ac_policies_list:
+  dt_ac_policies_overview:
+  dt_ac_policy_get:
+  dt_ac_effective_permissions_get:
+  dt_ac_policy_bindings_list:
+  dt_ac_policy_bindings_get:
+  dt_ac_group_policy_bindings_get:
+  dt_ac_policy_boundaries_list:
+  dt_ac_policy_boundary_get:
+  dt_ac_service_users_list:
+  dt_ac_service_user_get:
+  dt_ac_platform_tokens_list:
+  dt_ac_environments_list:
+  dt_ac_clusters_list:
+  dt_ac_env_ip_allowlist_get:
+  dt_ac_subscriptions_list:
+  dt_ac_subscription_get:
+  dt_ac_subscription_forecast:
+  dt_ac_subscription_usage:
+  dt_ac_subscription_cost:
+  dt_ac_subscription_env_cost_v3:
+  dt_ac_subscription_env_usage_v3:
+  dt_ac_rate_cards_list:
+  dt_ac_cost_allocation_breakdown:
+  dt_ac_costcenters_list:
+  dt_ac_products_list:
+  dt_ac_limits_get:
